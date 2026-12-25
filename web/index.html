@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خرائط الرافدين</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><img src="icon.svg" alt=""><div><b>خرائط الرافدين</b><small>الخرائط العسكرية للعراق والكويت</small></div></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="ابحث عن مدينة، أو اكتب إحداثيات أو MGRS…" autocomplete="off">
+    <ul id="results" hidden></ul>
+  </div>
+  <div class="base">
+    <button data-base="charts" class="on">الخرائط العسكرية</button>
+    <button data-base="imagery">الصور الجوية 2003</button>
+    <button data-base="sat">أقمار حديثة</button>
+    <button data-base="osm">الشوارع</button>
+  </div>
+</header>
+
+<main>
+  <div id="map"></div>
+
+  <aside id="panel">
+    <nav class="tabs">
+      <button data-tab="tools" class="on">الأدوات</button>
+      <button data-tab="routes">المسارات</button>
+      <button data-tab="marks">العلامات</button>
+      <button data-tab="layers">الطبقات</button>
+    </nav>
+
+    <section data-pane="tools" class="pane on">
+      <div class="toolgrid">
+        <button data-tool="measure"><span>📏</span>قياس المسافة والاتجاه</button>
+        <button data-tool="route"><span>🧭</span>مسار جديد</button>
+        <button data-tool="mark"><span>📍</span>وضع علامة</button>
+        <button id="btnPrint"><span>🖨️</span>طباعة الخريطة</button>
+      </div>
+      <div id="toolHelp" class="help">اختر أداة، ثم انقر على الخريطة.</div>
+      <div class="loc">
+        <div class="t"><h4>📡 موقعي الحالي</h4><button id="locBtn" class="small primary">تحديد موقعي</button></div>
+        <div id="locStatus" class="help">اضغط «تحديد موقعي» ليظهر مكانك على الخريطة.</div>
+        <div id="locInfo" hidden>
+          <div id="locCoords"></div>
+          <label class="check"><input type="checkbox" id="locFollow" checked> الخريطة تتبعني</label>
+          <div class="row wrap">
+            <button class="small" id="locGo">اذهب إلى موقعي</button>
+            <button class="small" id="locRec">⏺ تسجيل طريقي</button>
+            <button class="small" id="locRoute">مسار يبدأ من موقعي</button>
+            <button class="small" id="locMark">علامة على موقعي</button>
+            <button class="small" id="locStop">إيقاف</button>
+          </div>
+          <div id="recInfo" class="help" hidden></div>
+        </div>
+      </div>
+      <div id="measureOut" hidden>
+        <h4>القياس</h4>
+        <table class="legs"><thead><tr><th>#</th><th>المسافة</th><th>الاتجاه</th></tr></thead><tbody></tbody></table>
+        <div class="total">المجموع: <b id="measureTotal">0</b></div>
+        <button class="small" id="measureClear">مسح القياس</button>
+      </div>
+      <div class="pointinfo" id="pointInfo" hidden></div>
+    </section>
+
+    <section data-pane="routes" class="pane">
+      <div id="routeEdit" hidden>
+        <label>اسم المسار <input id="routeName"></label>
+        <table class="legs"><thead><tr><th>#</th><th>النقطة</th><th>المسافة</th><th>الاتجاه</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="total">طول المسار: <b id="routeTotal">0</b> · <span id="routeCount">0</span> نقاط</div>
+        <label class="speed">السرعة <input id="routeSpeed" type="number" value="60" min="1"> كم/س ← الزمن: <b id="routeTime">—</b></label>
+        <div class="row">
+          <button id="routeSave" class="primary">حفظ المسار</button>
+          <button id="routeDone">إنهاء التعديل</button>
+        </div>
+        <p class="help">انقر على الخريطة لإضافة نقطة، واسحب النقاط لتحريكها، وانقر على النقطة نقرتين لحذفها.</p>
+      </div>
+      <h4>المسارات المحفوظة</h4>
+      <ul id="routeList" class="list"></ul>
+    </section>
+
+    <section data-pane="marks" class="pane">
+      <h4>العلامات</h4>
+      <ul id="markList" class="list"></ul>
+    </section>
+
+    <section data-pane="layers" class="pane">
+      <h4>مقارنة مع الحاضر</h4>
+      <label class="check"><input type="checkbox" id="overlayOn"> عرض صور الأقمار الحديثة فوق الخريطة</label>
+      <label>الشفافية <input type="range" id="overlayOpacity" min="0" max="100" value="50"></label>
+      <h4>طبقة واحدة بعينها</h4>
+      <p class="help">يختار البرنامج المقياس تلقائياً حسب التقريب. لعرض خريطة واحدة فقط اخترها هنا:</p>
+      <ul id="productList" class="list products"></ul>
+      <h4>عرض</h4>
+      <label class="check"><input type="checkbox" id="coverOn"> إظهار حدود تغطية الخرائط</label>
+      <label class="check"><input type="checkbox" id="gridOn"> إظهار شبكة خطوط الطول والعرض</label>
+    </section>
+  </aside>
+</main>
+
+<footer id="status">
+  <span id="sLatLng">—</span>
+  <span id="sDMS">—</span>
+  <span id="sMGRS">—</span>
+  <span id="sProduct" class="prod">—</span>
+  <span id="sZoom">—</span>
+</footer>
+
+<div id="dialog" hidden><div class="box">
+  <h3 id="dlgTitle"></h3>
+  <label>الاسم <input id="dlgName"></label>
+  <label>ملاحظة <textarea id="dlgNote" rows="3"></textarea></label>
+  <div class="row"><button id="dlgOk" class="primary">حفظ</button><button id="dlgCancel">إلغاء</button></div>
+</div></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="geo.js"></script>
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
